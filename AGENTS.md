@@ -24,4 +24,6 @@ If one struct or enum uses another the child should be before parent in .rs file
 Public functions.
 Private functions.
 Helper functions should be below functions that call them.
-Do not create unit, only integration tests in tests folder
+Create unit tests inside each crate (server, cli, common) for that crate's own logic
+Create integration tests only in the integ-tests crate, which runs the built executables
+Do not put business logic in integ-tests or import server, cli or common there

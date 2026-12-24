@@ -24,3 +24,7 @@ rustc-ice-*.txt
 .idea/
 tmp/*
 .codegraph
+
+# Executables copied to the root by build.sh
+/rcache-server
+/rcache-cli

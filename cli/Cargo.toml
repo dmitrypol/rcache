@@ -5,3 +5,7 @@ edition.workspace = true
 
 [dependencies]
 common.workspace = true
+
+[[bin]]
+name = "rcache-cli"
+path = "src/main.rs"
