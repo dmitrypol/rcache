@@ -4,7 +4,9 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+clap.workspace = true
 common.workspace = true
+rustyline = "18"
 
 [[bin]]
 name = "rcache-cli"

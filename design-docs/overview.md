@@ -107,6 +107,9 @@ It holds everything the server and CLI must agree on:
 
 `Reply` is what the server answers: `Ok`, `Value`, `Nil`, `Integer` or `Error`.
 
+Commands are decoded one word at a time, not as a whole array. `redis-protocol` decodes arrays
+recursively, so a client sending deeply nested arrays could otherwise crash the server.
+
 Code that only one side needs stays in that side's crate.
 
 ## Commands
@@ -270,11 +273,43 @@ pub(crate) struct Store {
 Only `server.rs` and `connection.rs` use the network. Only `store.rs` uses `DashMap`, so the
 storage can change without touching the rest.
 
+### Threads
+
+The server uses all CPU cores. `#[tokio::main]` starts Tokio's multi-threaded runtime, with one
+worker thread for each core by default.
+
+```text
+client A ──> task A ──┐
+client B ──> task B ──┼──> worker threads ──> one shared DashMap
+client C ──> task C ──┘    (one per core)     (split into shards)
+```
+
+- **Tasks:** each connection is one Tokio task. Tasks are much cheaper than threads, so a few
+  threads can serve many clients.
+- **Waiting:** a task waiting for its client gives up its thread, so idle clients cost almost
+  nothing.
+- **Moving:** Tokio can move a task to another thread when one is busy and another is idle.
+- **Order:** commands from one client run in the order they were sent. Commands from different
+  clients can run at the same time, in any order.
+
+`DashMap` makes this safe. It splits the data into shards, each with its own lock, and the hash of
+a key decides its shard:
+
+| Two commands at the same time     | What happens                           |
+|-----------------------------------|----------------------------------------|
+| Keys in different shards          | Both run, neither waits                |
+| Same shard, both `GET`            | Both run, because reads share the lock |
+| Same shard, with a `SET` or `DEL` | One waits briefly for the other        |
+
+`DashMap` locks block the thread, so a lock is held only for one map operation and never across an
+`.await`. `Store` ensures this: `get` returns a copy of the value, not a reference into the map.
+
+This differs from Redis, which runs all commands on one thread.
+
 ### Storage
 
-The store is one `DashMap` shared by all connection tasks, in `server/src/store.rs`.
-It splits the data into shards, each with its own lock, so clients using different keys
-rarely wait for each other.
+The store is one `DashMap`, in `server/src/store.rs`. Every connection has an `Arc` pointing to
+the same store. Threads explains how they use it at the same time.
 
 One `DEL` can delete several keys: `DEL a b c` removes all three and replies with `3`.
 
@@ -311,7 +346,8 @@ OK
 3. Parse it with `common`. If it is invalid, print the error and go back to step 2.
 4. Send the command, print the reply and go back to step 2.
 
-`quit`, `exit` or Ctrl-D ends the session. If the connection drops, print the error and exit.
+`quit`, `exit`, Ctrl-D or Ctrl-C ends the session. If the connection drops, print the error and
+exit.
 
 Line editing and history use the `rustyline` crate. The up and down arrows move through earlier
 commands. History is saved in `~/.rcache_history`, so it is still there next time.
@@ -324,7 +360,8 @@ commands. History is saved in `~/.rcache_history`, so it is still there next tim
 | `args.rs`     | `CliArgs`                                                              |
 | `client.rs`   | `Client`: connects, sends a `Command`, returns the `Reply`             |
 | `one_shot.rs` | Single command mode                                                    |
-| `repl.rs`     | `Repl`: interactive mode, with the prompt, word splitting and history  |
+| `repl.rs`     | `Repl`: interactive mode, with the prompt and history                  |
+| `words.rs`    | `split_words`: splits a typed line into words, handling quotes         |
 | `output.rs`   | Turns a `Reply` into the text to print                                 |
 
 ### Main CLI structs
@@ -340,6 +377,7 @@ pub(crate) struct Client {
 pub(crate) struct Repl {
     client: Client,
     editor: DefaultEditor, // from rustyline
+    prompt: String,
 }
 ```
 
@@ -389,7 +427,8 @@ They cover:
 - **RESP:** existing Redis clients work with rcache, and there is no protocol to design.
 - **RESP2 only:** simpler than supporting RESP3 as well, and enough for string values.
 - **`redis-protocol` crate, in `common`:** avoids writing and maintaining a RESP parser.
-- **Tokio, in the server only:** handles many connections without a thread for each one.
+- **Tokio, in the server only:** handles many connections without a thread for each one, and
+  uses all CPU cores.
 - **Separate crates, with `server` and `cli` depending only on `common`:** clear boundaries now, and
   easier to split into separate repositories later.
 - **Commands in `common`:** the CLI can reject mistakes early, using the same rules as the server.

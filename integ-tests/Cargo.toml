@@ -1,0 +1,6 @@
+[package]
+name = "integ-tests"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]

@@ -4,7 +4,10 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+clap.workspace = true
 common.workspace = true
+dashmap = "6.2.1"
+tokio = { version = "1.55.0", features = ["io-util", "macros", "net", "rt-multi-thread", "time"] }
 
 [[bin]]
 name = "rcache-server"
