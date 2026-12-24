@@ -1,0 +1,12 @@
+[package]
+name = "benchmark"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+clap.workspace = true
+common.workspace = true
+
+[[bin]]
+name = "rcache-benchmark"
+path = "src/main.rs"

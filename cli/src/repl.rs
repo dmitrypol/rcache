@@ -4,13 +4,13 @@ use std::env;
 use std::io;
 use std::path::PathBuf;
 
+use common::client::Client;
 use common::commands::{Command, Word};
 use common::config::{DEFAULT_HOST, Port};
 use common::protocol::Reply;
 use rustyline::DefaultEditor;
 use rustyline::error::ReadlineError;
 
-use crate::client::Client;
 use crate::output;
 use crate::words;
 
