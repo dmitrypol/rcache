@@ -3,17 +3,18 @@
 Part of the [rcache design](overview.md).
 
 `common` is a library crate. It has a `lib.rs` instead of a `main.rs`, so it does not build an
-executable and cannot be run by itself. `server` and `cli` import it.
+executable and cannot be run by itself. `server`, `cli` and `benchmark` import it.
 
-It holds everything the server and CLI must agree on:
+It holds everything the executables must agree on, and the client that two of them share:
 
-| File          | Contents                                                             |
-|---------------|----------------------------------------------------------------------|
-| `lib.rs`      | Makes the files below available to `server` and `cli`, no logic      |
-| `config.rs`   | The `Port` type, default port `6379` and host `127.0.0.1`            |
-| `commands.rs` | The `Command` enum: `Set`, `Get`, `Del`; `Key`, `Value` and `Word` |
-| `errors.rs`   | The `Error` enum: all errors in the Errors section, with messages    |
+| File          | Contents                                                              |
+|---------------|-----------------------------------------------------------------------|
+| `lib.rs`      | Makes the files below available to the other crates, no logic         |
+| `config.rs`   | The `Port` type, default port `6379` and host `127.0.0.1`             |
+| `commands.rs` | The `Command` enum: `Set`, `Get`, `Del`; `Key`, `Value` and `Word`    |
+| `errors.rs`   | The `Error` enum: all errors in the Errors section, with messages     |
 | `protocol.rs` | `Reply` and `Decoded`; converts commands and replies to and from RESP |
+| `client.rs`   | `Client`: connects, sends a `Command`, returns the `Reply`            |
 
 `Reply` is what the server answers: `Ok`, `Value`, `Nil`, `Integer` or `Error`.
 
@@ -23,7 +24,16 @@ from the start of a buffer, with the number of bytes it used.
 Commands are decoded one word at a time, not as a whole array. `redis-protocol` decodes arrays
 recursively, so a client sending deeply nested arrays could otherwise crash the server.
 
-Code that only one side needs stays in that side's crate.
+`Client` is one blocking connection to the server. The server does not use it:
+
+```rust
+pub struct Client {
+    stream: TcpStream, // std::net, blocking
+    buffer: Vec<u8>,   // bytes received but not yet parsed
+}
+```
+
+Code that only one crate needs stays in that crate.
 
 ## Commands
 
@@ -106,3 +116,5 @@ the connection.
 - **`redis-protocol` crate, in `common`:** avoids writing and maintaining a RESP parser.
 - **Commands in `common`:** the CLI can reject mistakes early, using the same rules as the server.
 - **Several keys per `DEL`:** one command can delete many keys, as in Redis.
+- **Blocking `Client` in `common`:** the CLI and each benchmark client wait for every reply anyway,
+  so they do not need Tokio, and neither has its own copy.

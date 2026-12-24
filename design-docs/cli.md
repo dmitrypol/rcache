@@ -3,7 +3,7 @@
 Part of the [rcache design](overview.md).
 
 The CLI has two modes, like `redis-cli`. Both connect to the default host from `common` and
-the port from `CliArgs`, using a blocking `std::net::TcpStream`.
+the port from `CliArgs`, using the blocking `Client` from `common`.
 
 ## Single command
 
@@ -50,34 +50,27 @@ characters escaped, so each value stays on one line. Bytes that are not text are
 
 ## CLI files
 
-| File          | Contents                                                               |
-|---------------|------------------------------------------------------------------------|
-| `main.rs`     | Reads `CliArgs`, picks the mode, sets the exit code                    |
-| `args.rs`     | `CliArgs`                                                              |
-| `client.rs`   | `Client`: connects, sends a `Command`, returns the `Reply`             |
-| `one_shot.rs` | Single command mode                                                    |
-| `repl.rs`     | `Repl`: interactive mode, with the prompt and history                  |
-| `words.rs`    | `split_words`: splits a typed line into words, handling quotes         |
-| `output.rs`   | Turns a `Reply` into the text to print                                 |
+| File          | Contents                                                       |
+|---------------|----------------------------------------------------------------|
+| `main.rs`     | Reads `CliArgs`, picks the mode, sets the exit code            |
+| `args.rs`     | `CliArgs`                                                      |
+| `one_shot.rs` | Single command mode                                            |
+| `repl.rs`     | `Repl`: interactive mode, with the prompt and history          |
+| `words.rs`    | `split_words`: splits a typed line into words, handling quotes |
+| `output.rs`   | Turns a `Reply` into the text to print                         |
 
 ## Main CLI structs
 
 ```rust
-// client.rs: one connection to the server, used by both modes
-pub(crate) struct Client {
-    stream: TcpStream, // std::net, blocking
-    buffer: Vec<u8>,   // bytes received but not yet parsed
-}
-
 // repl.rs: one interactive session
 pub(crate) struct Repl {
-    client: Client,
+    client: Client,        // from common
     editor: DefaultEditor, // from rustyline
     prompt: String,
 }
 ```
 
-Only `client.rs` uses the network, and only `repl.rs` uses `rustyline`.
+Both modes use the network only through `Client`, and only `repl.rs` uses `rustyline`.
 
 ## CLI options
 
@@ -104,4 +97,3 @@ name belongs to the command, so values such as `-5` work.
 ## Decisions
 
 - **Interactive CLI with `rustyline`:** feels like `redis-cli`, with line editing and history.
-- **Blocking connection in the CLI:** it waits for each reply anyway, so it does not need Tokio.
