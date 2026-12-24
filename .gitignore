@@ -28,3 +28,4 @@ tmp/*
 # Executables copied to the root by build.sh
 /rcache-server
 /rcache-cli
+/rcache-benchmark

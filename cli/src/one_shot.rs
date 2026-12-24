@@ -2,11 +2,10 @@
 
 use std::io;
 
+use common::client::Client;
 use common::commands::{Command, Word};
 use common::config::Port;
 use common::protocol::Reply;
-
-use crate::client::Client;
 
 /// Connects only if the command is valid. An invalid one gives an error reply.
 pub(crate) fn run(port: Port, words: Vec<String>) -> io::Result<Reply> {

@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 
 cargo build --workspace
 
-for name in rcache-server rcache-cli; do
+for name in rcache-server rcache-cli rcache-benchmark; do
     # Remove the old copy first: macOS can kill a binary that was overwritten in place.
     rm -f "$name"
     cp "target/debug/$name" "$name"

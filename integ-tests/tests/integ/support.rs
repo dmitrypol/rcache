@@ -48,7 +48,7 @@ impl TestServer {
 
     /// Runs rcache-cli with one command and returns what it printed.
     pub fn run_cli(&self, command: &[&str]) -> CliResult {
-        let output = cli(self.port)
+        let output = client_command("rcache-cli", self.port)
             .args(command)
             .output()
             .expect("could not run rcache-cli");
@@ -57,7 +57,7 @@ impl TestServer {
 
     /// Runs rcache-cli in interactive mode, with `input` as the typed lines.
     pub fn run_interactive(&self, input: &str, home: &Path) -> CliResult {
-        let mut process = cli(self.port)
+        let mut process = client_command("rcache-cli", self.port)
             .env("HOME", home)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -74,6 +74,15 @@ impl TestServer {
             .wait_with_output()
             .expect("could not read from rcache-cli")
             .into()
+    }
+
+    /// Runs rcache-benchmark with these options and returns what it printed.
+    pub fn run_benchmark(&self, options: &[&str]) -> CliResult {
+        let output = client_command("rcache-benchmark", self.port)
+            .args(options)
+            .output()
+            .expect("could not run rcache-benchmark");
+        output.into()
     }
 
     pub fn connect(&self) -> RawClient {
@@ -118,7 +127,7 @@ impl RawClient {
     }
 }
 
-/// What rcache-cli printed, and whether its exit code was 0.
+/// What rcache-cli or rcache-benchmark printed, and whether its exit code was 0.
 #[derive(Debug, PartialEq, Eq)]
 pub struct CliResult {
     pub succeeded: bool,
@@ -171,8 +180,9 @@ fn build_executables() {
     assert!(status.success(), "build.sh failed");
 }
 
-fn cli(port: u16) -> Command {
-    let mut command = Command::new(executable("rcache-cli"));
+/// An executable that connects to the server on this port.
+fn client_command(name: &str, port: u16) -> Command {
+    let mut command = Command::new(executable(name));
     command.args(["--port", &port.to_string()]);
     command
 }

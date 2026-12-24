@@ -1,7 +1,6 @@
 //! rcache cli binary.
 
 mod args;
-mod client;
 mod one_shot;
 mod output;
 mod repl;

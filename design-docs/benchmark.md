@@ -1,6 +1,6 @@
 # Benchmark design
 
-Status: draft, not implemented yet
+Status: implemented
 
 Part of the [rcache design](overview.md).
 
@@ -23,8 +23,8 @@ how fast it is. The script:
    slower, so their numbers would be misleading.
 2. Starts its own server on a free port, so it does not disturb a server that is already running.
 3. Runs `rcache-benchmark` against that server and shows the results on the screen.
-4. Saves the same results in `bench-results/`, in a file named after the date and time. Git ignores
-   this folder.
+4. Saves the same results in the `tmp` folder, in a file named after the date and time, such as
+   `tmp/bench-2026-12-24_10-59-42.txt`. Git ignores this folder.
 5. Stops the server, even if the benchmark failed.
 
 To see whether a change made rcache faster or slower, run it before and after, and compare the two
@@ -58,8 +58,8 @@ Clients, requests and keyspace must be at least 1. The host is always `127.0.0.1
 
 Tests run one after another, always in the order `SET`, `GET`, `DEL`. For each one:
 
-1. Start one thread for each client. Each opens its own connection.
-2. Wait until every client is connected, then start the clock. Connecting is not measured.
+1. Open one connection for each client. This is not measured.
+2. Start the clock, then start one thread for each client.
 3. Each client sends one request, waits for the reply, records how long it took, and repeats
    until its share of the requests is done.
 4. Stop the clock when the last client finishes.

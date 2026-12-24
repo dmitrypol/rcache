@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["server", "cli", "common", "integ-tests"]
+members = ["server", "cli", "benchmark", "common", "integ-tests"]
 
 [workspace.package]
 version = "0.1.0"

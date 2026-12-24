@@ -1,23 +1,23 @@
-//! The connection to the server.
+//! A blocking connection to the server, shared by the cli and benchmark.
 
 use std::io::{self, ErrorKind, Read, Write};
 use std::net::TcpStream;
 
-use common::commands::Command;
-use common::config::{DEFAULT_HOST, Port};
-use common::protocol::{self, Reply};
+use crate::commands::Command;
+use crate::config::{DEFAULT_HOST, Port};
+use crate::protocol::{self, Reply};
 
 const READ_SIZE: usize = 4096;
 
 #[derive(Debug)]
-pub(crate) struct Client {
+pub struct Client {
     stream: TcpStream,
     /// Bytes received but not yet decoded.
     buffer: Vec<u8>,
 }
 
 impl Client {
-    pub(crate) fn connect(port: Port) -> io::Result<Self> {
+    pub fn connect(port: Port) -> io::Result<Self> {
         let stream = TcpStream::connect((DEFAULT_HOST, port.number())).map_err(|error| {
             let message = format!("Could not connect to {DEFAULT_HOST}:{port}: {error}");
             io::Error::new(error.kind(), message)
@@ -29,7 +29,7 @@ impl Client {
     }
 
     /// Sends one command and waits for its reply.
-    pub(crate) fn send(&mut self, command: &Command) -> io::Result<Reply> {
+    pub fn send(&mut self, command: &Command) -> io::Result<Reply> {
         self.stream.write_all(&protocol::encode_command(command))?;
         loop {
             if let Some(reply) = self.take_reply()? {

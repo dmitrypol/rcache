@@ -1,6 +1,6 @@
 # rcache design overview
 
-Status: V1 is implemented, except the benchmark, which is only designed so far
+Status: V1 is implemented
 
 rcache is an in-memory cache server and CLI written in Rust. It speaks RESP, the Redis protocol.
 

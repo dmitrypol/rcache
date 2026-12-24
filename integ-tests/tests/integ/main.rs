@@ -1,5 +1,6 @@
-//! Runs the built rcache-server and rcache-cli together, the way a person would.
+//! Runs the built rcache-server, rcache-cli and rcache-benchmark together, the way a person would.
 
+mod benchmark;
 mod cli_commands;
 mod interactive;
 mod raw_resp;
